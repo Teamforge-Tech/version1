@@ -53,3 +53,20 @@ body {
 .glow-border {
   border-color: rgba(212, 255, 0, 0.4);
 }
+
+/* Flowing data line animation */
+@keyframes dash {
+  to {
+    stroke-dashoffset: -40;
+  }
+}
+
+.animate-flow-line {
+  stroke-dasharray: 6 6;
+  animation: dash 1.2s linear infinite;
+}
+
+.animate-flow-line-reverse {
+  stroke-dasharray: 6 6;
+  animation: dash 1.2s linear infinite reverse;
+}

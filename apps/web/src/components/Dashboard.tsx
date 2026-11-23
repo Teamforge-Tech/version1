@@ -3,23 +3,21 @@ import {
   Activity,
   ArrowRight,
   CheckCircle2,
-  Clock,
-  Code2,
-  Cpu,
+  ChevronDown,
+  ChevronUp,
   Download,
   Eye,
+  GitBranch,
   Layers,
-  Pause,
   Play,
-  PlaySquare,
-  Plus,
-  RefreshCw,
+  RotateCcw,
   ShieldAlert,
   ShieldCheck,
   Terminal,
-  UserCheck,
+  User,
   Zap,
 } from 'lucide-react';
+import { AgentGraph } from './AgentGraph.tsx';
 import {
   INITIAL_AGENTS,
   INITIAL_LOGS,
@@ -33,6 +31,8 @@ interface DashboardProps {
   onSignOut: () => void;
 }
 
+type DashboardTab = 'GRAPH' | 'KANBAN' | 'SCOREBOARD' | 'PREVIEW';
+
 export const Dashboard: React.FC<DashboardProps> = ({ onSignOut }) => {
   const [project, setProject] = useState<ProjectData>(INITIAL_PROJECT);
   const [agents, setAgents] = useState<AgentState[]>(INITIAL_AGENTS);
@@ -40,18 +40,23 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSignOut }) => {
   const [logs, setLogs] = useState<EventLog[]>(INITIAL_LOGS);
   const [scoreboard] = useState<ScoreboardRow[]>(INITIAL_SCOREBOARD);
 
-  // Modals & Drawers state
-  const [showScoreboard, setShowScoreboard] = useState(false);
-  const [showPreview, setShowPreview] = useState(false);
-  const [showNewProject, setShowNewProject] = useState(false);
+  // Active view tab
+  const [activeTab, setActiveTab] = useState<DashboardTab>('GRAPH');
+
+  // Bottom drawer terminal toggle
+  const [isTerminalExpanded, setIsTerminalExpanded] = useState(false);
+
+  // Human Takeover state
   const [humanTakeoverRole, setHumanTakeoverRole] = useState<Role | null>(null);
   const [takeoverCode, setTakeoverCode] = useState('');
   const [takeoverNotes, setTakeoverNotes] = useState('');
+
+  // Pending approval banner
   const [pendingApproval, setPendingApproval] = useState<string | null>(
     'Approval Required (Level 2): TASK-104 Stripe Webhook signature logic'
   );
 
-  // 30-min preview timer countdown
+  // 30-min preview countdown timer
   const [previewTimer, setPreviewTimer] = useState(project.previewExpiresInSec);
 
   useEffect(() => {
@@ -61,7 +66,6 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSignOut }) => {
     return () => clearInterval(timer);
   }, []);
 
-  // Format timer into mm:ss
   const formatTimer = (sec: number) => {
     const m = Math.floor(sec / 60);
     const s = sec % 60;
@@ -69,13 +73,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSignOut }) => {
   };
 
   // Toggle Human Takeover on an agent (FR-53, FR-54)
-  const handleTakeoverClick = (role: Role) => {
+  const handleTakeoverRole = (role: Role) => {
     setHumanTakeoverRole(role);
     setAgents((prev) =>
       prev.map((a) =>
-        a.role === role
-          ? { ...a, mode: 'HUMAN_TAKEOVER' as AgentMode, status: 'HUMAN' as any }
-          : a
+        a.role === role ? { ...a, mode: 'HUMAN_TAKEOVER' as AgentMode, status: 'HUMAN' as any } : a
       )
     );
   };
@@ -90,7 +92,6 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSignOut }) => {
           : a
       )
     );
-    // Add hand-back event log
     const newLog: EventLog = {
       id: `ev-${Date.now()}`,
       timestamp: new Date().toLocaleTimeString(),
@@ -125,10 +126,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSignOut }) => {
     }
   };
 
-  // Simulate approving pending item
   const handleApprovePending = () => {
     setPendingApproval(null);
-    // Move TASK-104 to TESTING
     setTasks((prev) =>
       prev.map((t) => (t.id === 'TASK-104' ? { ...t, status: 'TESTING' } : t))
     );
@@ -141,7 +140,6 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSignOut }) => {
     setLogs((prev) => [newLog, ...prev]);
   };
 
-  // Download project as zip (FR-22)
   const handleDownloadZip = () => {
     alert(`Downloading ${project.name.replace(/\s+/g, '-').toLowerCase()}-build.zip (FR-22)`);
   };
@@ -149,7 +147,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSignOut }) => {
   return (
     <div className="min-h-screen bg-[#09090b] text-neutral-100 flex flex-col font-sans selection:bg-[#D4FF00] selection:text-black">
       {/* Top Header Bar */}
-      <header className="border-b border-neutral-800 bg-[#121214] px-6 py-4 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-30">
+      <header className="border-b border-neutral-800 bg-[#121214] px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-30">
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 bg-[#D4FF00] animate-pulse"></span>
@@ -160,7 +158,6 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSignOut }) => {
 
           <div className="h-4 w-[1px] bg-neutral-800 hidden sm:block"></div>
 
-          {/* Project Title */}
           <div>
             <h1 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
               <span>{project.name}</span>
@@ -200,33 +197,16 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSignOut }) => {
             </div>
           </div>
 
-          {/* Quick Action Buttons */}
-          <button
-            onClick={() => setShowScoreboard(true)}
-            className="px-3 py-1.5 border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-white flex items-center gap-1.5 transition-colors"
-          >
-            <Activity className="w-3.5 h-3.5 text-[#D4FF00]" />
-            <span>Scoreboard</span>
-          </button>
-
-          <button
-            onClick={() => setShowPreview(true)}
-            className="px-3 py-1.5 bg-[#D4FF00] hover:bg-white text-black font-bold uppercase flex items-center gap-1.5 transition-colors"
-          >
-            <Eye className="w-3.5 h-3.5" />
-            <span>Live Preview ({formatTimer(previewTimer)})</span>
-          </button>
-
           <button
             onClick={onSignOut}
             className="px-3 py-1.5 border border-neutral-700 text-neutral-400 hover:text-white transition-colors"
           >
-            Exit
+            Exit Studio
           </button>
         </div>
       </header>
 
-      {/* Pending Approval Banner (FR-48, FR-49, FR-51) */}
+      {/* Pending Approval Alert Banner (FR-48, FR-49, FR-51) */}
       {pendingApproval && (
         <div className="bg-[#D4FF00]/10 border-b border-[#D4FF00]/40 px-6 py-2.5 flex items-center justify-between text-xs font-mono">
           <div className="flex items-center gap-2 text-[#D4FF00]">
@@ -241,7 +221,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSignOut }) => {
               Approve Execution
             </button>
             <button
-              onClick={() => handleTakeoverClick('DEVELOPER')}
+              onClick={() => handleTakeoverRole('DEVELOPER')}
               className="px-3 py-1 border border-[#D4FF00] text-[#D4FF00] hover:bg-[#D4FF00]/20 font-bold uppercase text-[11px] transition-colors"
             >
               Take Over Role
@@ -250,117 +230,116 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSignOut }) => {
         </div>
       )}
 
-      {/* Main Studio View */}
-      <main className="flex-1 p-6 max-w-7xl mx-auto w-full space-y-6">
-        {/* Agent Roster Grid (The 4 Employees) */}
-        <div>
-          <div className="flex items-center justify-between mb-3 text-xs font-mono">
-            <span className="text-neutral-400 uppercase tracking-widest">[ ACTIVE AGENT SQUAD — 4 ROLES ]</span>
-            <span className="text-neutral-500">Continuous Bayesian Feedback Loop</span>
-          </div>
+      {/* Primary Navigation Tabs */}
+      <div className="border-b border-neutral-800 bg-[#0c0c0e] px-6 py-2 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setActiveTab('GRAPH')}
+            className={`px-4 py-2 font-mono text-xs uppercase tracking-wider flex items-center gap-2 transition-all ${
+              activeTab === 'GRAPH'
+                ? 'bg-[#18181b] border-b-2 border-[#D4FF00] text-[#D4FF00] font-bold'
+                : 'text-neutral-400 hover:text-white'
+            }`}
+          >
+            <GitBranch className="w-4 h-4" />
+            <span>Agent Workflow Graph</span>
+          </button>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {agents.map((agent) => (
-              <div
-                key={agent.role}
-                className={`p-4 border transition-all ${
-                  agent.mode === 'HUMAN_TAKEOVER'
-                    ? 'border-amber-500/80 bg-amber-950/20'
-                    : 'border-neutral-800 bg-[#121214] hover:border-neutral-700'
-                }`}
-              >
-                <div className="flex items-start justify-between mb-3">
-                  <div>
-                    <div className="text-[10px] font-mono text-neutral-500 tracking-wider">
-                      {agent.role}
-                    </div>
-                    <div className="font-headline font-black text-lg text-white">
-                      {agent.name}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 border border-neutral-700 bg-neutral-900 text-neutral-300">
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        agent.mode === 'HUMAN_TAKEOVER'
-                          ? 'bg-amber-400 animate-ping'
-                          : agent.status === 'EXECUTING'
-                          ? 'bg-[#D4FF00] animate-pulse'
-                          : 'bg-emerald-400'
-                      }`}
-                    ></span>
-                    <span>{agent.mode === 'HUMAN_TAKEOVER' ? 'HUMAN' : agent.status}</span>
-                  </div>
-                </div>
+          <button
+            onClick={() => setActiveTab('KANBAN')}
+            className={`px-4 py-2 font-mono text-xs uppercase tracking-wider flex items-center gap-2 transition-all ${
+              activeTab === 'KANBAN'
+                ? 'bg-[#18181b] border-b-2 border-[#D4FF00] text-[#D4FF00] font-bold'
+                : 'text-neutral-400 hover:text-white'
+            }`}
+          >
+            <Layers className="w-4 h-4" />
+            <span>Task Kanban Board</span>
+            <span className="px-1.5 py-0.2 bg-neutral-800 text-[10px] rounded-full text-neutral-300">
+              {tasks.length}
+            </span>
+          </button>
 
-                <div className="text-xs text-neutral-400 font-mono mb-3 line-clamp-1">
-                  Task: {agent.currentTask || 'Idle'}
-                </div>
+          <button
+            onClick={() => setActiveTab('PREVIEW')}
+            className={`px-4 py-2 font-mono text-xs uppercase tracking-wider flex items-center gap-2 transition-all ${
+              activeTab === 'PREVIEW'
+                ? 'bg-[#18181b] border-b-2 border-[#D4FF00] text-[#D4FF00] font-bold'
+                : 'text-neutral-400 hover:text-white'
+            }`}
+          >
+            <Eye className="w-4 h-4" />
+            <span>Live App Preview</span>
+            <span className="text-[10px] text-emerald-400 font-mono">({formatTimer(previewTimer)})</span>
+          </button>
 
-                <div className="pt-3 border-t border-neutral-800 flex items-center justify-between text-xs font-mono">
-                  <span className="text-neutral-500 text-[11px]">{agent.assignedModel}</span>
-                  <div className="flex gap-2">
-                    {/* Co-Pilot Toggle (FR-59) */}
-                    <button
-                      onClick={() => handleToggleCoPilot(agent.role)}
-                      title="Co-Pilot mode: require approval on each output"
-                      className={`px-2 py-0.5 text-[10px] border ${
-                        agent.mode === 'CO_PILOT'
-                          ? 'border-[#D4FF00] text-[#D4FF00] bg-[#D4FF00]/10 font-bold'
-                          : 'border-neutral-700 text-neutral-400 hover:text-white'
-                      }`}
-                    >
-                      Co-Pilot
-                    </button>
-                    {/* Take Over Button (FR-53) */}
-                    <button
-                      onClick={() => handleTakeoverClick(agent.role)}
-                      className="px-2 py-0.5 text-[10px] bg-neutral-800 hover:bg-[#D4FF00] hover:text-black text-white font-bold transition-colors"
-                    >
-                      Take Over
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+          <button
+            onClick={() => setActiveTab('SCOREBOARD')}
+            className={`px-4 py-2 font-mono text-xs uppercase tracking-wider flex items-center gap-2 transition-all ${
+              activeTab === 'SCOREBOARD'
+                ? 'bg-[#18181b] border-b-2 border-[#D4FF00] text-[#D4FF00] font-bold'
+                : 'text-neutral-400 hover:text-white'
+            }`}
+          >
+            <Activity className="w-4 h-4" />
+            <span>HR Model Scoreboard</span>
+          </button>
         </div>
 
-        {/* Task Board & Live Event Terminal */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Kanban Task Board (FR-61) - 8 cols */}
-          <div className="lg:col-span-8 space-y-4">
+        <div className="hidden sm:flex items-center gap-2 text-xs font-mono text-neutral-500">
+          <span>Goal:</span>
+          <span className="text-neutral-300 truncate max-w-sm">{project.goal}</span>
+        </div>
+      </div>
+
+      {/* Main Content Area based on Tab */}
+      <main className="flex-1 p-6 max-w-7xl mx-auto w-full space-y-6">
+        {/* TAB 1: Visual Agent Collaboration Graph (Default) */}
+        {activeTab === 'GRAPH' && (
+          <div className="space-y-4">
+            <AgentGraph
+              agents={agents}
+              onTakeoverRole={handleTakeoverRole}
+              onToggleCoPilot={handleToggleCoPilot}
+            />
+          </div>
+        )}
+
+        {/* TAB 2: Clean Task Kanban Board */}
+        {activeTab === 'KANBAN' && (
+          <div className="space-y-4">
             <div className="flex items-center justify-between text-xs font-mono">
-              <span className="text-neutral-400 uppercase tracking-widest">[ KANBAN EXECUTION BOARD ]</span>
-              <span className="text-neutral-500">{tasks.length} total tasks</span>
+              <span className="text-neutral-400 uppercase tracking-widest">[ DECOMPOSED TASK GRAPH — DAG EXECUTION ]</span>
+              <span className="text-neutral-500">Authoritative Sandbox Verification</span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {/* Column 1: Pending */}
-              <div className="bg-[#121214] border border-neutral-800 p-3 flex flex-col">
-                <div className="flex items-center justify-between text-xs font-mono pb-2 border-b border-neutral-800 mb-3">
-                  <span className="font-bold text-neutral-400">PENDING</span>
-                  <span className="px-1.5 py-0.5 bg-neutral-800 text-[10px]">
+              <div className="bg-[#121214] border border-neutral-800 p-4">
+                <div className="flex items-center justify-between text-xs font-mono pb-2.5 border-b border-neutral-800 mb-4">
+                  <span className="font-bold text-neutral-300">PENDING TASKS</span>
+                  <span className="px-2 py-0.5 bg-neutral-800 text-[11px] font-bold text-neutral-300">
                     {tasks.filter((t) => t.status === 'PENDING').length}
                   </span>
                 </div>
-                <div className="space-y-2 flex-1">
+                <div className="space-y-3">
                   {tasks
                     .filter((t) => t.status === 'PENDING')
                     .map((task) => (
                       <div
                         key={task.id}
-                        className="bg-neutral-900 border border-neutral-800 p-3 hover:border-neutral-700 transition-colors"
+                        className="bg-neutral-900 border border-neutral-800 p-3.5 hover:border-neutral-700 transition-colors"
                       >
-                        <div className="flex justify-between items-start mb-1 text-[10px] font-mono text-neutral-500">
+                        <div className="flex justify-between items-center text-[10px] font-mono text-neutral-500 mb-1.5">
                           <span>{task.id}</span>
-                          <span className="text-[#D4FF00]">Diff: {task.difficulty}★</span>
+                          <span className="text-[#D4FF00]">Difficulty {task.difficulty}★</span>
                         </div>
-                        <div className="text-xs font-bold text-white mb-2">{task.title}</div>
-                        <div className="text-[10px] font-mono text-neutral-400 line-clamp-2 mb-2">
+                        <h4 className="text-xs font-bold text-white mb-2">{task.title}</h4>
+                        <p className="text-[11px] font-mono text-neutral-400 line-clamp-2 mb-3">
                           {task.description}
-                        </div>
-                        <div className="text-[10px] font-mono text-neutral-500 flex justify-between">
-                          <span>Role: {task.role}</span>
+                        </p>
+                        <div className="text-[10px] font-mono text-neutral-500 flex justify-between pt-2 border-t border-neutral-800">
+                          <span>Assigned: {task.role}</span>
                           <span>Est: $0.02</span>
                         </div>
                       </div>
@@ -368,35 +347,35 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSignOut }) => {
                 </div>
               </div>
 
-              {/* Column 2: In Flight (Running / Testing) */}
-              <div className="bg-[#121214] border border-[#D4FF00]/30 p-3 flex flex-col">
-                <div className="flex items-center justify-between text-xs font-mono pb-2 border-b border-neutral-800 mb-3">
+              {/* Column 2: In Flight */}
+              <div className="bg-[#121214] border border-[#D4FF00]/40 p-4">
+                <div className="flex items-center justify-between text-xs font-mono pb-2.5 border-b border-neutral-800 mb-4">
                   <span className="font-bold text-[#D4FF00] flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-[#D4FF00] animate-ping"></span>
-                    IN FLIGHT
+                    IN FLIGHT (DEV & QA)
                   </span>
-                  <span className="px-1.5 py-0.5 bg-[#D4FF00]/20 text-[#D4FF00] text-[10px]">
+                  <span className="px-2 py-0.5 bg-[#D4FF00]/20 text-[#D4FF00] text-[11px] font-bold">
                     {tasks.filter((t) => t.status === 'RUNNING' || t.status === 'TESTING').length}
                   </span>
                 </div>
-                <div className="space-y-2 flex-1">
+                <div className="space-y-3">
                   {tasks
                     .filter((t) => t.status === 'RUNNING' || t.status === 'TESTING')
                     .map((task) => (
                       <div
                         key={task.id}
-                        className="bg-neutral-900 border border-[#D4FF00]/50 p-3 shadow-[0_0_15px_rgba(212,255,0,0.1)]"
+                        className="bg-neutral-900 border border-[#D4FF00]/60 p-3.5 shadow-[0_0_20px_rgba(212,255,0,0.12)]"
                       >
-                        <div className="flex justify-between items-start mb-1 text-[10px] font-mono">
-                          <span className="text-[#D4FF00]">{task.id}</span>
-                          <span className="px-1.5 bg-[#D4FF00] text-black font-bold uppercase text-[9px]">
+                        <div className="flex justify-between items-center text-[10px] font-mono mb-1.5">
+                          <span className="text-[#D4FF00] font-bold">{task.id}</span>
+                          <span className="px-1.5 py-0.5 bg-[#D4FF00] text-black font-bold uppercase text-[9px]">
                             {task.status}
                           </span>
                         </div>
-                        <div className="text-xs font-bold text-white mb-2">{task.title}</div>
-                        <div className="text-[10px] font-mono text-neutral-300 line-clamp-2 mb-2">
+                        <h4 className="text-xs font-bold text-white mb-2">{task.title}</h4>
+                        <p className="text-[11px] font-mono text-neutral-300 line-clamp-2 mb-3">
                           {task.description}
-                        </div>
+                        </p>
                         <div className="text-[10px] font-mono text-neutral-400 flex justify-between pt-2 border-t border-neutral-800">
                           <span>Model: gpt-4o-mini</span>
                           <span className="text-[#D4FF00]">${task.actualCostUSD.toFixed(3)}</span>
@@ -406,31 +385,31 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSignOut }) => {
                 </div>
               </div>
 
-              {/* Column 3: Passed / Verified */}
-              <div className="bg-[#121214] border border-neutral-800 p-3 flex flex-col">
-                <div className="flex items-center justify-between text-xs font-mono pb-2 border-b border-neutral-800 mb-3">
-                  <span className="font-bold text-emerald-400 flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> VERIFIED
+              {/* Column 3: Verified */}
+              <div className="bg-[#121214] border border-neutral-800 p-4">
+                <div className="flex items-center justify-between text-xs font-mono pb-2.5 border-b border-neutral-800 mb-4">
+                  <span className="font-bold text-emerald-400 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> VERIFIED (EXIT CODE 0)
                   </span>
-                  <span className="px-1.5 py-0.5 bg-emerald-950 text-emerald-400 text-[10px]">
+                  <span className="px-2 py-0.5 bg-emerald-950 text-emerald-400 text-[11px] font-bold">
                     {tasks.filter((t) => t.status === 'PASSED').length}
                   </span>
                 </div>
-                <div className="space-y-2 flex-1">
+                <div className="space-y-3">
                   {tasks
                     .filter((t) => t.status === 'PASSED')
                     .map((task) => (
                       <div
                         key={task.id}
-                        className="bg-neutral-900/60 border border-neutral-800 p-3 hover:border-emerald-500/50 transition-colors"
+                        className="bg-neutral-900/60 border border-neutral-800 p-3.5 hover:border-emerald-500/50 transition-colors"
                       >
-                        <div className="flex justify-between items-start mb-1 text-[10px] font-mono text-neutral-500">
+                        <div className="flex justify-between items-center text-[10px] font-mono text-neutral-500 mb-1.5">
                           <span>{task.id}</span>
-                          <span className="text-emerald-400 font-bold">EXIT 0</span>
+                          <span className="text-emerald-400 font-bold">EXIT CODE: 0</span>
                         </div>
-                        <div className="text-xs font-bold text-white mb-2">{task.title}</div>
-                        <div className="text-[10px] font-mono text-neutral-500 flex justify-between">
-                          <span>Files: {task.filesModified?.length || 1} modified</span>
+                        <h4 className="text-xs font-bold text-white mb-2">{task.title}</h4>
+                        <div className="text-[10px] font-mono text-neutral-500 flex justify-between pt-2 border-t border-neutral-800">
+                          <span>{task.filesModified?.length || 1} files modified</span>
                           <span className="text-emerald-400">${task.actualCostUSD.toFixed(4)}</span>
                         </div>
                       </div>
@@ -439,119 +418,24 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSignOut }) => {
               </div>
             </div>
           </div>
+        )}
 
-          {/* Real-Time Live Event Stream (FR-62, FR-63) - 4 cols */}
-          <div className="lg:col-span-4 bg-[#121214] border border-neutral-800 p-4 flex flex-col h-[520px]">
-            <div className="flex items-center justify-between pb-3 border-b border-neutral-800 mb-3">
-              <div className="flex items-center gap-2 text-xs font-mono text-white">
-                <Terminal className="w-4 h-4 text-[#D4FF00]" />
-                <span className="font-bold uppercase tracking-wider">LIVE EVENT STREAM (SSE)</span>
-              </div>
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-            </div>
-
-            {/* Scrollable event list */}
-            <div className="flex-1 overflow-y-auto space-y-2.5 font-mono text-xs pr-1">
-              {logs.map((log) => (
-                <div key={log.id} className="p-2 border border-neutral-800/80 bg-neutral-900/50">
-                  <div className="flex items-center justify-between text-[10px] text-neutral-500 mb-1">
-                    <span className="text-neutral-400">{log.timestamp}</span>
-                    <span
-                      className={`px-1 font-bold ${
-                        log.type === 'ROUTING'
-                          ? 'text-cyan-400'
-                          : log.type === 'TEST'
-                          ? 'text-emerald-400'
-                          : log.type === 'APPROVAL'
-                          ? 'text-[#D4FF00]'
-                          : 'text-neutral-300'
-                      }`}
-                    >
-                      [{log.type}]
-                    </span>
-                  </div>
-                  <div className="text-neutral-300 leading-snug">{log.message}</div>
-                  {log.costUSD && (
-                    <div className="text-[10px] text-[#D4FF00] text-right mt-1 font-bold">
-                      Cost: ${log.costUSD.toFixed(4)}
-                    </div>
-                  )}
+        {/* TAB 3: Live Application Preview (FR-20, FR-21, FR-22) */}
+        {activeTab === 'PREVIEW' && (
+          <div className="bg-[#121214] border border-neutral-800 p-6 flex flex-col space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-800 pb-4">
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="w-2.5 h-2.5 bg-emerald-400 animate-pulse"></span>
+                  <h3 className="font-headline font-black text-xl text-white uppercase">
+                    Live Web Sandbox Preview (FR-20)
+                  </h3>
                 </div>
-              ))}
-            </div>
-
-            <div className="pt-3 border-t border-neutral-800 text-[10px] font-mono text-neutral-500 flex justify-between items-center">
-              <span>Latency: 45ms</span>
-              <span>NFR-2: &lt;2s Stream</span>
-            </div>
-          </div>
-        </div>
-      </main>
-
-      {/* MODAL 1: Live App Preview & Review (FR-20, FR-21, FR-22) */}
-      {showPreview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8 bg-black/90 backdrop-blur-md">
-          <div className="relative w-full max-w-5xl h-[85vh] bg-[#121214] border border-neutral-700 flex flex-col shadow-2xl">
-            {/* Header */}
-            <div className="px-6 py-4 border-b border-neutral-800 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <span className="w-2.5 h-2.5 bg-emerald-400 animate-pulse"></span>
-                <h3 className="font-headline font-black text-lg uppercase text-white">
-                  Live Application Sandbox Preview (FR-20)
-                </h3>
-                <span className="text-xs font-mono px-2 py-0.5 bg-neutral-800 text-neutral-300">
-                  TTL: {formatTimer(previewTimer)}
-                </span>
+                <p className="text-xs font-mono text-neutral-400">
+                  Ephemeral container URL active. Auto-terminates in: {formatTimer(previewTimer)}
+                </p>
               </div>
-              <button
-                onClick={() => setShowPreview(false)}
-                className="text-neutral-400 hover:text-white font-mono text-sm"
-              >
-                ✕ Close
-              </button>
-            </div>
 
-            {/* Embedded Preview Body (Mock live running web app) */}
-            <div className="flex-1 bg-neutral-950 p-6 overflow-y-auto">
-              <div className="max-w-2xl mx-auto bg-neutral-900 border border-neutral-800 p-8 shadow-xl">
-                <div className="flex items-center justify-between border-b border-neutral-800 pb-4 mb-6">
-                  <div>
-                    <h2 className="text-xl font-bold text-white">Apex Invoicing Engine</h2>
-                    <p className="text-xs text-neutral-400 font-mono">Invoice #INV-2026-089</p>
-                  </div>
-                  <span className="px-2.5 py-1 text-xs font-bold bg-emerald-950 text-emerald-400 border border-emerald-500/50">
-                    STATUS: PAID VIA STRIPE
-                  </span>
-                </div>
-
-                <div className="space-y-4 text-sm text-neutral-300">
-                  <div className="flex justify-between">
-                    <span>Customer:</span>
-                    <span className="text-white font-medium">Acme Global Labs</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Stripe Webhook Signature:</span>
-                    <span className="font-mono text-xs text-emerald-400">t=1700720400,v1=9c7111... [VERIFIED]</span>
-                  </div>
-                  <div className="flex justify-between pt-4 border-t border-neutral-800 text-base font-bold text-white">
-                    <span>Total Amount:</span>
-                    <span className="text-[#D4FF00]">$4,850.00 USD</span>
-                  </div>
-                </div>
-
-                <div className="mt-8 flex gap-3">
-                  <button className="flex-1 py-2.5 bg-[#D4FF00] text-black font-bold text-xs uppercase">
-                    Download Tax Receipt (PDF)
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Review Controls (FR-21 & FR-22) */}
-            <div className="px-6 py-4 border-t border-neutral-800 bg-[#09090b] flex flex-wrap items-center justify-between gap-4">
-              <div className="text-xs font-mono text-neutral-400">
-                FR-21: Review outcome before release
-              </div>
               <div className="flex items-center gap-3">
                 <button
                   onClick={handleDownloadZip}
@@ -561,76 +445,104 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSignOut }) => {
                   <span>Download .ZIP Archive (FR-22)</span>
                 </button>
                 <button
-                  onClick={() => {
-                    alert('Changes requested. Creating bug-fix task for Developer agent.');
-                    setShowPreview(false);
-                  }}
-                  className="px-4 py-2 border border-amber-500/50 text-amber-400 hover:bg-amber-950/40 font-bold text-xs uppercase"
+                  onClick={() => alert('Changes requested. Task created for Developer.')}
+                  className="px-4 py-2 border border-amber-500/50 text-amber-400 hover:bg-amber-950/30 text-xs uppercase font-bold"
                 >
                   Request Changes
                 </button>
                 <button
                   onClick={() => {
                     setProject((prev) => ({ ...prev, status: 'DELIVERED' }));
-                    alert('Project officially APPROVED and marked as DELIVERED!');
-                    setShowPreview(false);
+                    alert('Project APPROVED and marked DELIVERED! (FR-21)');
                   }}
-                  className="px-5 py-2 bg-[#D4FF00] text-black font-headline font-black text-xs uppercase tracking-wider hover:bg-white transition-colors"
+                  className="px-5 py-2 bg-[#D4FF00] hover:bg-white text-black font-headline font-black text-xs uppercase tracking-wider transition-colors"
                 >
                   Approve & Deliver Result
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
 
-      {/* MODAL 2: HR Model Scoreboard (FR-39, FR-65) */}
-      {showScoreboard && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8 bg-black/90 backdrop-blur-md">
-          <div className="relative w-full max-w-4xl bg-[#121214] border border-neutral-700 p-6 sm:p-8 shadow-2xl flex flex-col max-h-[85vh]">
-            <div className="flex justify-between items-start mb-6">
+            {/* Embedded Live Web App Screen */}
+            <div className="bg-neutral-950 border border-neutral-800 p-8 rounded-none max-w-2xl mx-auto w-full shadow-2xl">
+              <div className="flex items-center justify-between border-b border-neutral-800 pb-4 mb-6">
+                <div>
+                  <h2 className="text-xl font-bold text-white">Apex Invoicing Engine</h2>
+                  <p className="text-xs text-neutral-400 font-mono">Invoice #INV-2026-089</p>
+                </div>
+                <span className="px-2.5 py-1 text-xs font-bold bg-emerald-950 text-emerald-400 border border-emerald-500/50">
+                  STATUS: PAID VIA STRIPE
+                </span>
+              </div>
+
+              <div className="space-y-4 text-sm text-neutral-300">
+                <div className="flex justify-between">
+                  <span>Customer:</span>
+                  <span className="text-white font-medium">Acme Global Labs</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Stripe Webhook Signature:</span>
+                  <span className="font-mono text-xs text-emerald-400">t=1700720400,v1=9c7111... [VERIFIED]</span>
+                </div>
+                <div className="flex justify-between pt-4 border-t border-neutral-800 text-base font-bold text-white">
+                  <span>Total Amount:</span>
+                  <span className="text-[#D4FF00]">$4,850.00 USD</span>
+                </div>
+              </div>
+
+              <div className="mt-8 flex gap-3">
+                <button className="flex-1 py-2.5 bg-[#D4FF00] text-black font-bold text-xs uppercase hover:bg-white transition-colors">
+                  Download Tax Receipt (PDF)
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: HR Model Scoreboard (FR-39) */}
+        {activeTab === 'SCOREBOARD' && (
+          <div className="bg-[#121214] border border-neutral-800 p-6 space-y-4">
+            <div className="flex justify-between items-start border-b border-neutral-800 pb-4">
               <div>
                 <span className="font-mono text-xs text-[#D4FF00] tracking-widest uppercase block mb-1">
-                  [ HR DIRECTOR AGENT — TELEMETRY ]
+                  [ HR DIRECTOR AGENT — TELEMETRY & ROUTING MOAT ]
                 </span>
                 <h3 className="font-headline font-black text-2xl uppercase text-white">
-                  Model Performance Scoreboard (FR-39)
+                  Model Quality Scoreboard (FR-39)
                 </h3>
               </div>
-              <button
-                onClick={() => setShowScoreboard(false)}
-                className="text-neutral-400 hover:text-white font-mono"
-              >
-                ✕ Close
-              </button>
+              <div className="text-xs font-mono text-neutral-400 text-right">
+                <div>Empirical Bayesian Smoothing (FR-33)</div>
+                <div className="text-[#D4FF00]">Target Gross Margin: &gt;50% (NFR-23)</div>
+              </div>
             </div>
 
-            <div className="overflow-x-auto flex-1">
+            <div className="overflow-x-auto">
               <table className="w-full text-left font-mono text-xs">
                 <thead>
                   <tr className="border-b border-neutral-800 text-neutral-500 uppercase">
-                    <th className="py-2.5">Model</th>
-                    <th className="py-2.5">Role</th>
-                    <th className="py-2.5">Diff</th>
-                    <th className="py-2.5">Score</th>
-                    <th className="py-2.5">Pass %</th>
-                    <th className="py-2.5">Avg Cost</th>
-                    <th className="py-2.5">Runs</th>
-                    <th className="py-2.5">HR Verdict</th>
+                    <th className="py-3">Model</th>
+                    <th className="py-3">Role</th>
+                    <th className="py-3">Diff Target</th>
+                    <th className="py-3">Smoothed Score</th>
+                    <th className="py-3">Pass Rate</th>
+                    <th className="py-3">1st Try Pass</th>
+                    <th className="py-3">Avg Cost</th>
+                    <th className="py-3">Total Runs</th>
+                    <th className="py-3">HR Recommendation</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-800/60">
                   {scoreboard.map((row) => (
-                    <tr key={`${row.modelId}-${row.role}`} className="hover:bg-neutral-900/40">
-                      <td className="py-3 font-bold text-white">{row.modelId}</td>
-                      <td className="py-3 text-neutral-400">{row.role}</td>
-                      <td className="py-3 text-[#D4FF00]">{row.difficulty}★</td>
-                      <td className="py-3 font-bold text-white">{row.score.toFixed(3)}</td>
-                      <td className="py-3 text-emerald-400">{row.passRatePercent}%</td>
-                      <td className="py-3 text-neutral-300">${row.avgCostUSD.toFixed(4)}</td>
-                      <td className="py-3 text-neutral-400">{row.runCount}</td>
-                      <td className="py-3">
+                    <tr key={`${row.modelId}-${row.role}`} className="hover:bg-neutral-900/50">
+                      <td className="py-3.5 font-bold text-white">{row.modelId}</td>
+                      <td className="py-3.5 text-neutral-400">{row.role}</td>
+                      <td className="py-3.5 text-[#D4FF00]">{row.difficulty}★</td>
+                      <td className="py-3.5 font-bold text-white">{row.score.toFixed(3)}</td>
+                      <td className="py-3.5 text-emerald-400">{row.passRatePercent}%</td>
+                      <td className="py-3.5 text-neutral-300">{row.firstTryRatePercent}%</td>
+                      <td className="py-3.5 text-neutral-300">${row.avgCostUSD.toFixed(4)}</td>
+                      <td className="py-3.5 text-neutral-400">{row.runCount}</td>
+                      <td className="py-3.5">
                         <span
                           className={`px-2 py-0.5 text-[10px] font-bold ${
                             row.recommendation === 'KEEP'
@@ -648,18 +560,56 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSignOut }) => {
                 </tbody>
               </table>
             </div>
-
-            <div className="mt-6 pt-4 border-t border-neutral-800 text-xs font-mono text-neutral-500 flex justify-between">
-              <span>FR-32: Empirical Bayesian smoothing applied</span>
-              <span>FR-40: Cost router routes tasks to lowest qualifying cost</span>
-            </div>
           </div>
-        </div>
-      )}
+        )}
+      </main>
 
-      {/* MODAL 3: Human Takeover Interface (FR-55, FR-56, FR-57) */}
+      {/* Collapsible Bottom Event Terminal Drawer (FR-62, FR-63) */}
+      <div className="border-t border-neutral-800 bg-[#0c0c0e] sticky bottom-0 z-20">
+        <button
+          onClick={() => setIsTerminalExpanded((prev) => !prev)}
+          className="w-full px-6 py-2 flex items-center justify-between text-xs font-mono text-neutral-400 hover:text-white transition-colors"
+        >
+          <div className="flex items-center gap-2">
+            <Terminal className="w-3.5 h-3.5 text-[#D4FF00]" />
+            <span className="font-bold uppercase tracking-wider text-white">Live Event Stream (SSE)</span>
+            <span className="text-neutral-500">• {logs.length} events logged</span>
+          </div>
+          <div className="flex items-center gap-2 text-neutral-500">
+            <span>{isTerminalExpanded ? 'Collapse' : 'Expand'}</span>
+            {isTerminalExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
+          </div>
+        </button>
+
+        {isTerminalExpanded && (
+          <div className="max-h-56 overflow-y-auto px-6 py-3 font-mono text-xs border-t border-neutral-800 space-y-2 bg-[#09090b]">
+            {logs.map((log) => (
+              <div key={log.id} className="flex items-start gap-4 text-neutral-300">
+                <span className="text-neutral-500 text-[10px] w-16">{log.timestamp}</span>
+                <span
+                  className={`text-[10px] font-bold px-1.5 py-0.2 ${
+                    log.type === 'ROUTING'
+                      ? 'text-cyan-400 bg-cyan-950/40'
+                      : log.type === 'TEST'
+                      ? 'text-emerald-400 bg-emerald-950/40'
+                      : log.type === 'APPROVAL'
+                      ? 'text-[#D4FF00] bg-[#D4FF00]/10'
+                      : 'text-neutral-400'
+                  }`}
+                >
+                  [{log.type}]
+                </span>
+                <span className="flex-1">{log.message}</span>
+                {log.costUSD && <span className="text-[#D4FF00] text-[10px]">${log.costUSD.toFixed(4)}</span>}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Human Takeover Modal (FR-55, FR-56, FR-57) */}
       {humanTakeoverRole && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8 bg-black/90 backdrop-blur-md">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
           <div className="relative w-full max-w-3xl bg-[#121214] border border-amber-500/60 p-6 sm:p-8 shadow-2xl flex flex-col">
             <div className="flex justify-between items-start mb-6">
               <div>
