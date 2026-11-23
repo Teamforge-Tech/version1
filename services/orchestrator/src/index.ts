@@ -3,3 +3,7 @@ export * from './manager.ts';
 export * from './developer.ts';
 export * from './qa.ts';
 export * from './buildTestLoop.ts';
+export * from './scoring.ts';
+export * from './router.ts';
+export * from './hrAgent.ts';
+export * from './benchmarks.ts';
