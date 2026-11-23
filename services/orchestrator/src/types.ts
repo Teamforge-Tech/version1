@@ -77,3 +77,59 @@ export interface LoopResult {
   bugHistory: BugReport[];
   modelEscalated: boolean;
 }
+
+// -------------------------------------------------------------
+// Autonomy & Approval Types (FR-47 to FR-52)
+// -------------------------------------------------------------
+export type AutonomyLevel = 'LEVEL_1' | 'LEVEL_2' | 'LEVEL_3';
+
+export type ApprovalAction =
+  | 'SPEC_REVIEW'
+  | 'TASK_BATCH'
+  | 'CODE_CHANGES'
+  | 'MODEL_SWAP'
+  | 'FINAL_DELIVERY';
+
+export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXPIRED';
+
+export interface ApprovalRecord {
+  id: string;
+  projectId: string;
+  action: ApprovalAction;
+  status: ApprovalStatus;
+  payload: any;
+  ownerComments?: string;
+  expiresAt: Date;
+  decidedAt?: Date;
+  createdAt: Date;
+}
+
+// -------------------------------------------------------------
+// Human Takeover & Agent Modes (FR-53 to FR-59)
+// -------------------------------------------------------------
+export type AgentOperatingMode = 'AUTONOMOUS' | 'CO_PILOT' | 'PAUSED' | 'HUMAN_TAKEOVER';
+
+export interface AgentConfiguration {
+  role: Role;
+  mode: AgentOperatingMode;
+  customInstructions?: string; // FR-59
+  pinnedModelId?: string;
+}
+
+export interface HumanTaskItem {
+  id: string;
+  projectId: string;
+  taskId?: string;
+  role: Role;
+  context: any;
+  status: 'PENDING' | 'RESOLVED';
+  resolutionNotes?: string;
+  createdAt: Date;
+}
+
+export interface HandBackSummary {
+  role: Role;
+  ownerNotes?: string;
+  modifiedFiles: string[];
+  summaryText: string;
+}

@@ -7,3 +7,5 @@ export * from './scoring.ts';
 export * from './router.ts';
 export * from './hrAgent.ts';
 export * from './benchmarks.ts';
+export * from './autonomy.ts';
+export * from './humanTakeover.ts';
