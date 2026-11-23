@@ -1,5 +1,4 @@
-import { z } from 'zod';
-import { ModelCallRequest, ModelCallResult, ModelPricing, ModelProvider } from './types.js';
+import type { ModelCallRequest, ModelCallResult, ModelPricing, ModelProvider } from './types.ts';
 
 // Default pricing table per million tokens in USD (NFR-17: configurable)
 export const DEFAULT_PRICING: Record<string, ModelPricing> = {

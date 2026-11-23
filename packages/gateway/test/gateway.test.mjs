@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { encryptApiKey, decryptApiKey, maskApiKey } from '../dist/crypto.js';
-import { ModelGateway, DEFAULT_PRICING } from '../dist/gateway.js';
+import { encryptApiKey, decryptApiKey, maskApiKey } from '../src/crypto.ts';
+import { ModelGateway, DEFAULT_PRICING } from '../src/gateway.ts';
 
 test('API Key Encryption and Decryption (AES-256-GCM)', () => {
   const masterKey = crypto.randomBytes(32).toString('hex');

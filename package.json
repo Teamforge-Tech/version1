@@ -9,8 +9,8 @@
     "services/*"
   ],
   "scripts": {
+    "test": "node --test --experimental-strip-types services/sandbox-runner/test/*.test.mjs services/orchestrator/test/*.test.mjs packages/gateway/test/*.test.mjs",
     "build": "npm run --workspaces --if-present build",
-    "test": "npm run --workspaces --if-present test",
     "lint": "npm run --workspaces --if-present lint",
     "dev": "npm run --workspaces --if-present dev",
     "db:generate": "npm --workspace=packages/db run generate",

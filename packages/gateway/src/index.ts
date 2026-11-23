@@ -1,3 +1,3 @@
-export * from './crypto.js';
-export * from './types.js';
-export * from './gateway.js';
+export * from './crypto.ts';
+export * from './types.ts';
+export * from './gateway.ts';

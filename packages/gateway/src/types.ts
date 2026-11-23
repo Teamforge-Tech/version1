@@ -1,5 +1,3 @@
-import { z } from 'zod';
-
 export type ModelProvider = 'OPENAI' | 'ANTHROPIC' | 'GOOGLE';
 
 export interface ModelCallRequest<T = any> {
@@ -10,7 +8,7 @@ export interface ModelCallRequest<T = any> {
   userPrompt: string;
   temperature?: number;
   maxTokens?: number;
-  jsonSchema?: z.ZodType<T>;
+  jsonSchema?: any;
 }
 
 export interface TokenUsage {
