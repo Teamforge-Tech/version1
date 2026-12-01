@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Terminal, Cpu, ShieldCheck, Zap, Activity, Layers, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, Terminal, ShieldCheck, Zap, Activity, Layers, CheckCircle2 } from 'lucide-react';
 
 interface LandingPageProps {
   onEnterStudio: () => void;

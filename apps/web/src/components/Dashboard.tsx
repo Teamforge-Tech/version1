@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
   Activity,
-  ArrowRight,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -9,13 +8,8 @@ import {
   Eye,
   GitBranch,
   Layers,
-  Play,
-  RotateCcw,
   ShieldAlert,
-  ShieldCheck,
   Terminal,
-  User,
-  Zap,
 } from 'lucide-react';
 import { AgentGraph } from './AgentGraph.tsx';
 import {

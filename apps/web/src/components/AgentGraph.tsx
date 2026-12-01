@@ -1,16 +1,7 @@
 import React, { useState } from 'react';
 import {
-  Activity,
-  CheckCircle2,
-  Clock,
-  Cpu,
-  Layers,
-  Play,
-  RotateCcw,
   ShieldCheck,
-  Terminal,
   User,
-  Zap,
 } from 'lucide-react';
 import { AgentState, Role } from '../types.ts';
 
@@ -26,15 +17,6 @@ export const AgentGraph: React.FC<AgentGraphProps> = ({
   onToggleCoPilot,
 }) => {
   const [selectedRole, setSelectedRole] = useState<Role | 'OWNER' | 'SANDBOX'>('DEVELOPER');
-  const [activePacket, setActivePacket] = useState<number>(0);
-
-  // Cycle animation step for packet flow
-  React.useEffect(() => {
-    const interval = setInterval(() => {
-      setActivePacket((prev) => (prev + 1) % 5);
-    }, 2400);
-    return () => clearInterval(interval);
-  }, []);
 
   const getAgent = (role: Role) => agents.find((a) => a.role === role);
 
