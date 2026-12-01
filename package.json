@@ -9,7 +9,7 @@
     "services/*"
   ],
   "scripts": {
-    "test": "node --test --experimental-strip-types services/sandbox-runner/test/*.test.mjs services/orchestrator/test/*.test.mjs packages/gateway/test/*.test.mjs",
+    "test": "node --test --experimental-strip-types services/sandbox-runner/test/*.test.mjs services/orchestrator/test/*.test.mjs packages/gateway/test/*.test.mjs services/api/test/*.test.mjs",
     "build": "npm run --workspaces --if-present build",
     "lint": "npm run --workspaces --if-present lint",
     "dev": "npm run --workspaces --if-present dev",

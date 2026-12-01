@@ -1,4 +1,8 @@
-export type ModelProvider = 'OPENAI' | 'ANTHROPIC' | 'GOOGLE';
+export type ModelProvider = 'OPENAI' | 'ANTHROPIC' | 'GOOGLE' | (string & {});
+
+export interface SchemaValidator<T = any> {
+  parse: (data: unknown) => T;
+}
 
 export interface ModelCallRequest<T = any> {
   provider: ModelProvider;
@@ -8,7 +12,8 @@ export interface ModelCallRequest<T = any> {
   userPrompt: string;
   temperature?: number;
   maxTokens?: number;
-  jsonSchema?: any;
+  jsonSchema?: SchemaValidator<T>;
+  expectJson?: boolean;
 }
 
 export interface TokenUsage {
@@ -26,9 +31,22 @@ export interface ModelCallResult<T = any> {
   costUSD: number;
   latencyMs: number;
   error?: string;
+  attempts?: number;
 }
 
 export interface ModelPricing {
   inputCostPerMTokens: number; // in USD
   outputCostPerMTokens: number; // in USD
+}
+
+export interface ProviderRawResponse {
+  rawText: string;
+  usage: TokenUsage;
+}
+
+export type FetchLike = typeof fetch;
+
+export interface ProviderAdapter {
+  readonly provider: ModelProvider;
+  call(request: ModelCallRequest, fetchImpl: FetchLike): Promise<ProviderRawResponse>;
 }
