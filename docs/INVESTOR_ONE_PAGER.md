@@ -48,4 +48,4 @@ TeamForge is a cloud web platform that lets anyone hire a **complete AI engineer
 
 ---
 
-**Contact:** Vasudev Kishor | founder@teamforge.dev
+**Contact:** Vasudev Kishor | 
